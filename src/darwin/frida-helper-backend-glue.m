@@ -1449,21 +1449,6 @@ _frida_darwin_helper_backend_kill_process (guint pid)
   [pool release];
 }
 
-guint
-_frida_darwin_helper_backend_pid_for_application (const gchar * identifier)
-{
-  guint pid;
-  NSAutoreleasePool * pool;
-
-  pool = [[NSAutoreleasePool alloc] init];
-
-  pid = frida_pid_for_application ([NSString stringWithUTF8String:identifier]);
-
-  [pool release];
-
-  return pid;
-}
-
 static guint
 frida_pid_for_application (NSString * identifier)
 {
@@ -1480,6 +1465,21 @@ frida_pid_for_application (NSString * identifier)
 
     pid = [service pidForApplication:identifier];
   }
+
+  return pid;
+}
+
+guint
+_frida_darwin_helper_backend_pid_for_application (const gchar * identifier)
+{
+  guint pid;
+  NSAutoreleasePool * pool;
+
+  pool = [[NSAutoreleasePool alloc] init];
+
+  pid = frida_pid_for_application ([NSString stringWithUTF8String:identifier]);
+
+  [pool release];
 
   return pid;
 }
