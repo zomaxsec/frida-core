@@ -322,6 +322,27 @@ namespace Frida {
 			process_resumed (pid);
 		}
 
+		// Suspend an already-running process so a spawn fallback can hand the client a
+		// frozen process to attach to (used when the launchd agent cannot be loaded, e.g. when
+		// the kernel forbids ptrace/task_for_pid on pid 1 - see DarwinHostSession.spawn_fallback).
+		// FrontBoard lookup of an app's pid (used by the spawn fallback, which has no
+		// launchd agent to tell it the pid of the process it just launched).
+		public uint lookup_pid (string identifier) {
+			return pid_for_application (identifier);
+		}
+
+		public async void suspend (uint pid, Cancellable? cancellable) throws Error, IOError {
+			uint task = 0;
+			try {
+				task = task_for_pid (pid);
+				if (get_suspend_count (task) == 0)
+					suspend_process_fast (task);
+		 } finally {
+				if (task != 0)
+					deallocate_port (task);
+			}
+		}
+
 		public static void resume_with_validation (uint pid) {
 			uint task = 0;
 			try {
@@ -663,6 +684,7 @@ namespace Frida {
 		public extern static void make_pipe_endpoint_from_socket (uint pid, uint task, GLib.Socket sock, out string address)
 			throws Error;
 
+		public extern static uint pid_for_application (string identifier);
 		public extern static uint task_for_pid (uint pid) throws Error;
 		public extern static void deallocate_port (uint port);
 

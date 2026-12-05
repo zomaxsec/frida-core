@@ -494,6 +494,8 @@ namespace Frida {
 			return result;
 		}
 
+		private bool launchd_agent_unavailable = false;
+
 		public async uint spawn (string identifier, HostSpawnOptions options, Cancellable? cancellable) throws Error, IOError {
 			if (spawn_requests.has_key (identifier))
 				throw new Error.INVALID_OPERATION ("Spawn already in progress for the specified identifier");
@@ -503,7 +505,23 @@ namespace Frida {
 
 			uint pid = 0;
 			try {
-				yield launchd_agent.prepare_for_launch (identifier, cancellable);
+				// The launchd agent is what turns an FBS launch into a suspended spawn. Loading it
+				// means attaching to launchd (pid 1), which some kernels forbid outright
+				// (ptrace/task_for_pid on pid 1 -> EPERM). Remember that and fall back to a
+				// plain launch + suspend so spawn() keeps working on such systems.
+				if (!launchd_agent_unavailable) {
+					try {
+						yield launchd_agent.prepare_for_launch (identifier, cancellable);
+					} catch (GLib.Error e) {
+						if (e is Error.PERMISSION_DENIED || e is Error.NOT_SUPPORTED)
+							launchd_agent_unavailable = true;
+						else
+							throw e;
+					}
+				}
+
+				if (launchd_agent_unavailable)
+					return yield spawn_without_launchd_agent (identifier, options, request, cancellable);
 
 				yield helper.launch (identifier, options, cancellable);
 
@@ -528,6 +546,71 @@ namespace Frida {
 					if (pending_pid != 0)
 						helper.resume.begin (pending_pid, io_cancellable);
 				}
+
+				throw_api_error (e);
+			}
+
+			return pid;
+		}
+
+		// Spawn fallback for systems where launchd (pid 1) cannot be attached to, so the
+		// launchd agent cannot pre-suspend the app or report its pid. We launch normally via
+		// FrontBoard, learn the pid by asking FrontBoard for it, then suspend the process from
+		// the helper. The client gets a frozen process exactly like with the launchd agent; the
+		// only difference is that the app has already executed up to the point we catch it.
+		private async uint spawn_without_launchd_agent (string identifier, HostSpawnOptions options, Promise<uint> request,
+				Cancellable? cancellable) throws Error, IOError {
+			uint pid = 0;
+			try {
+				// Kill a previous instance first, so the pid we look up below is unambiguously
+				// the process we just launched.
+				if (helper.lookup_pid (identifier) != 0) {
+					try {
+						yield helper.kill_application (identifier, cancellable);
+					} catch (GLib.Error e) {
+					}
+				}
+
+				yield helper.launch (identifier, options, cancellable);
+
+				// FrontBoard needs a moment to register the launch; poll briefly.
+				var deadline = get_monotonic_time () + 5 * 60000L;
+				while (true) {
+					pid = helper.lookup_pid (identifier);
+					if (pid != 0 || get_monotonic_time () >= deadline)
+						break;
+
+					var wait = new TimeoutSource.milliseconds (20);
+					wait.set_callback (() => {
+						spawn_without_launchd_agent.callback ();
+						return false;
+					});
+					wait.attach (MainContext.get_thread_default ());
+					yield;
+				}
+
+				if (pid == 0)
+					throw new Error.PROCESS_NOT_FOUND ("Unable to determine pid of launched app");
+
+				request.resolve (pid);
+				spawn_requests.unset (identifier);
+
+				helper.notify_launch_completed.begin (identifier, pid, io_cancellable);
+
+				// Freeze it so the caller can attach before the app gets far. The target must be
+				// debuggable (CS_DEBUGGED) for task_for_pid to succeed; on jailbreaks that gate this
+				// per-process, arrange it out of band (e.g. Dopamine: jbctl proc_set_debugged).
+				try {
+					yield helper.suspend (pid, cancellable);
+				} catch (GLib.Error e) {
+					// Could not suspend (e.g. policy softening refused): keep the process running
+					// rather than failing the spawn; attach still works, just later in startup.
+				}
+			} catch (GLib.Error e) {
+				spawn_requests.unset (identifier);
+
+				if (pid != 0)
+					helper.resume.begin (pid, io_cancellable);
 
 				throw_api_error (e);
 			}

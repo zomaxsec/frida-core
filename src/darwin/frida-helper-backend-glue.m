@@ -1450,6 +1450,41 @@ _frida_darwin_helper_backend_kill_process (guint pid)
 }
 
 guint
+_frida_darwin_helper_backend_pid_for_application (const gchar * identifier)
+{
+  guint pid;
+  NSAutoreleasePool * pool;
+
+  pool = [[NSAutoreleasePool alloc] init];
+
+  pid = frida_pid_for_application ([NSString stringWithUTF8String:identifier]);
+
+  [pool release];
+
+  return pid;
+}
+
+static guint
+frida_pid_for_application (NSString * identifier)
+{
+  FridaSpringboardApi * api;
+  gint pid = 0;
+
+  api = _frida_get_springboard_api ();
+
+  if (api->FBSSystemService != nil)
+  {
+    FBSSystemService * service;
+
+    service = [api->FBSSystemService sharedService];
+
+    pid = [service pidForApplication:identifier];
+  }
+
+  return pid;
+}
+
+guint
 _frida_darwin_helper_backend_kill_application (const gchar * identifier)
 {
   guint killed_pid;
