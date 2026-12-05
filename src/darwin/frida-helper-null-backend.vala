@@ -58,6 +58,13 @@ namespace Frida {
 			throw_not_supported ();
 		}
 
+		public uint lookup_pid (string identifier) {
+			return 0;
+		}
+
+		public async void suspend (uint pid, Cancellable? cancellable) throws Error, IOError {
+		}
+
 		public async void wait_until_suspended (uint pid, Cancellable? cancellable) throws Error, IOError {
 			throw_not_supported ();
 		}

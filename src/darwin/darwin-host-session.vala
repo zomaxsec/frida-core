@@ -580,13 +580,13 @@ namespace Frida {
 					if (pid != 0 || get_monotonic_time () >= deadline)
 						break;
 
-					var wait = new TimeoutSource.milliseconds (20);
-					wait.set_callback (() => {
-						spawn_without_launchd_agent.callback ();
+					// sleep 20ms between FrontBoard pid lookups
+					var waited = new Promise<bool> ();
+					Timeout.add (20, () => {
+						waited.resolve (true);
 						return false;
 					});
-					wait.attach (MainContext.get_thread_default ());
-					yield;
+					yield waited.future.wait_async (cancellable);
 				}
 
 				if (pid == 0)

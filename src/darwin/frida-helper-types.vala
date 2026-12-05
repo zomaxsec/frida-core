@@ -29,6 +29,8 @@ namespace Frida {
 		public abstract async void notify_launch_completed (string identifier, uint pid,
 			Cancellable? cancellable) throws Error, IOError;
 		public abstract async void notify_exec_completed (uint pid, Cancellable? cancellable) throws Error, IOError;
+		public abstract uint lookup_pid (string identifier);
+		public abstract async void suspend (uint pid, Cancellable? cancellable) throws Error, IOError;
 		public abstract async void wait_until_suspended (uint pid, Cancellable? cancellable) throws Error, IOError;
 		public abstract async void cancel_pending_waits (uint pid, Cancellable? cancellable) throws Error, IOError;
 		public abstract async void input (uint pid, uint8[] data, Cancellable? cancellable) throws Error, IOError;
