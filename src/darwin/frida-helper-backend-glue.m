@@ -1785,6 +1785,12 @@ _frida_darwin_helper_backend_kill_application (const gchar * identifier)
   return 0;
 }
 
+guint
+_frida_darwin_helper_backend_pid_for_application (const gchar * identifier)
+{
+  return 0;
+}
+
 gboolean
 frida_darwin_helper_backend_is_application_process (guint pid)
 {
