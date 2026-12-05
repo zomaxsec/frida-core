@@ -564,7 +564,7 @@ namespace Frida {
 			try {
 				// Kill a previous instance first, so the pid we look up below is unambiguously
 				// the process we just launched.
-				if (helper.lookup_pid (identifier) != 0) {
+				if ((yield helper.lookup_pid (identifier, cancellable)) != 0) {
 					try {
 						yield helper.kill_application (identifier, cancellable);
 					} catch (GLib.Error e) {
@@ -576,7 +576,7 @@ namespace Frida {
 				// FrontBoard needs a moment to register the launch; poll briefly.
 				var deadline = get_monotonic_time () + 5 * 60000L;
 				while (true) {
-					pid = helper.lookup_pid (identifier);
+					pid = yield helper.lookup_pid (identifier, cancellable);
 					if (pid != 0 || get_monotonic_time () >= deadline)
 						break;
 

@@ -173,6 +173,24 @@ namespace Frida {
 			}
 		}
 
+		public async uint lookup_pid (string identifier, Cancellable? cancellable) throws Error, IOError {
+			var helper = yield obtain (cancellable);
+			try {
+				return yield helper.lookup_pid (identifier, cancellable);
+			} catch (GLib.Error e) {
+				throw_helper_error (e);
+			}
+		}
+
+		public async void suspend (uint pid, Cancellable? cancellable) throws Error, IOError {
+			var helper = yield obtain (cancellable);
+			try {
+				yield helper.suspend (pid, cancellable);
+			} catch (GLib.Error e) {
+				throw_helper_error (e);
+			}
+		}
+
 		public async void kill_application (string identifier, Cancellable? cancellable) throws Error, IOError {
 			var helper = yield obtain (cancellable);
 			try {

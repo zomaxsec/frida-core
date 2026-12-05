@@ -29,7 +29,7 @@ namespace Frida {
 		public abstract async void notify_launch_completed (string identifier, uint pid,
 			Cancellable? cancellable) throws Error, IOError;
 		public abstract async void notify_exec_completed (uint pid, Cancellable? cancellable) throws Error, IOError;
-		public abstract uint lookup_pid (string identifier);
+		public abstract async uint lookup_pid (string identifier, Cancellable? cancellable) throws Error, IOError;
 		public abstract async void suspend (uint pid, Cancellable? cancellable) throws Error, IOError;
 		public abstract async void wait_until_suspended (uint pid, Cancellable? cancellable) throws Error, IOError;
 		public abstract async void cancel_pending_waits (uint pid, Cancellable? cancellable) throws Error, IOError;
@@ -81,6 +81,8 @@ namespace Frida {
 		public abstract async void resume (uint pid, Cancellable? cancellable) throws GLib.Error;
 		public abstract async void kill_process (uint pid, Cancellable? cancellable) throws GLib.Error;
 		public abstract async void kill_application (string identifier, Cancellable? cancellable) throws GLib.Error;
+		public abstract async uint lookup_pid (string identifier, Cancellable? cancellable) throws GLib.Error;
+		public abstract async void suspend (uint pid, Cancellable? cancellable) throws GLib.Error;
 
 		public abstract async uint inject_library_file (uint pid, string path, string entrypoint, string data,
 			Cancellable? cancellable) throws GLib.Error;

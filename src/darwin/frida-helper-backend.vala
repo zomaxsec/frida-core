@@ -327,7 +327,7 @@ namespace Frida {
 		// the kernel forbids ptrace/task_for_pid on pid 1 - see DarwinHostSession.spawn_fallback).
 		// FrontBoard lookup of an app's pid (used by the spawn fallback, which has no
 		// launchd agent to tell it the pid of the process it just launched).
-		public override uint lookup_pid (string identifier) {
+		public override async uint lookup_pid (string identifier, Cancellable? cancellable) throws Error, IOError {
 			return pid_for_application (identifier);
 		}
 

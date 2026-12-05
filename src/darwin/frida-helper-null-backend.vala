@@ -58,7 +58,7 @@ namespace Frida {
 			throw_not_supported ();
 		}
 
-		public uint lookup_pid (string identifier) {
+		public async uint lookup_pid (string identifier, Cancellable? cancellable) throws Error, IOError {
 			return 0;
 		}
 
