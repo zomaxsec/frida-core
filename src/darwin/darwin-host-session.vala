@@ -597,15 +597,11 @@ namespace Frida {
 
 				helper.notify_launch_completed.begin (identifier, pid, io_cancellable);
 
-				// Freeze it so the caller can attach before the app gets far. The target must be
-				// debuggable (CS_DEBUGGED) for task_for_pid to succeed; on jailbreaks that gate this
-				// per-process, arrange it out of band (e.g. Dopamine: jbctl proc_set_debugged).
-				try {
-					yield helper.suspend (pid, cancellable);
-				} catch (GLib.Error e) {
-					// Could not suspend (e.g. policy softening refused): keep the process running
-					// rather than failing the spawn; attach still works, just later in startup.
-				}
+				// Deliberately NOT suspending the process here: task_for_pid on a target that the
+				// kernel does not consider debuggable is not a catchable error on all systems
+				// (on some jailbroken iOS the helper is killed outright). Leaving the app running
+				// is the safe default: the client attaches and resumes as usual, it just attaches
+				// a little later in the app's startup than with the launchd agent.
 			} catch (GLib.Error e) {
 				spawn_requests.unset (identifier);
 
